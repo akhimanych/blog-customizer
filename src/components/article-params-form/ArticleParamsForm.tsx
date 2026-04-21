@@ -19,8 +19,6 @@ import {
 	OptionType,
 } from 'src/constants/articleProps';
 
-// Пропсы формы настройки статьи.
-
 type ArticleParamsFormProps = {
 	onSubmit: (values: ArticleStateType) => void;
 	initialValues: ArticleStateType;
@@ -32,46 +30,40 @@ export const ArticleParamsForm = ({
 	initialValues,
 	onReset,
 }: ArticleParamsFormProps) => {
-	// Состояние отвечает за открыта форма или закрыта.
-	const [isOpen, setIsOpen] = useState(false);
-
-	// Локальное состояние формы.
+	const [isFormOpen, setIsFormOpen] = useState(false);
 	const [formValues, setFormValues] = useState<ArticleStateType>(initialValues);
+	const formRef = useRef<HTMLDivElement>(null);
 
-	// кликнули внутри формы или снаружи.
-	const formRef = useRef<HTMLElement>(null);
-
-	// синхронизируем локальное состояние формы с новыми значениями.
 	useEffect(() => {
 		setFormValues(initialValues);
 	}, [initialValues]);
 
-	// Закрываем форму при клике вне её области.
 	useEffect(() => {
+		if (!isFormOpen) {
+			return;
+		}
+
 		const handleOutsideClick = (event: MouseEvent) => {
-			if (!isOpen || !formRef.current) {
+			if (!formRef.current) {
 				return;
 			}
 
-			// Если клик был НЕ внутри формы — закрываем панель.
 			if (!formRef.current.contains(event.target as Node)) {
-				setIsOpen(false);
+				setIsFormOpen(false);
 			}
 		};
 
-		document.addEventListener('mousedown', handleOutsideClick);
+		document.addEventListener('mousedown', handleOutsideClick, true);
 
 		return () => {
-			document.removeEventListener('mousedown', handleOutsideClick);
+			document.removeEventListener('mousedown', handleOutsideClick, true);
 		};
-	}, [isOpen]);
+	}, [isFormOpen]);
 
-	// Открыть / закрыть форму по кнопке.
 	const handleOpenToggle = () => {
-		setIsOpen((prev) => !prev);
+		setIsFormOpen((prev) => !prev);
 	};
 
-	// Универсальный обработчик изменения любого поля формы.
 	const handleFieldChange = (
 		field: keyof ArticleStateType,
 		value: OptionType
@@ -82,32 +74,26 @@ export const ArticleParamsForm = ({
 		}));
 	};
 
-	// При отправке формы применяем настройки в родительский компонент и закрываем панель.
 	const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		onSubmit(formValues);
-		setIsOpen(false);
+		setIsFormOpen(false);
 	};
 
-	// Сброс формы:
 	const handleReset = () => {
 		setFormValues(initialValues);
 		onReset();
 	};
 
 	return (
-		<>
-			{/* Кнопка-стрелка открывает и закрывает панель настроек */}
-			<ArrowButton isOpen={isOpen} onClick={handleOpenToggle} />
+		<div ref={formRef} className={styles.wrapper}>
+			<ArrowButton isOpen={isFormOpen} onClick={handleOpenToggle} />
 
-			{/* Боковая панель с формой */}
 			<aside
-				ref={formRef}
-				className={clsx(styles.container, isOpen && styles.container_open)}>
+				className={clsx(styles.container, isFormOpen && styles.container_open)}>
 				<form onSubmit={handleSubmit} className={styles.form}>
 					<h2 className={styles.form__container}>Задайте параметры</h2>
 
-					{/* Выбор семейства шрифта */}
 					<Select
 						title='Шрифт'
 						selected={formValues.fontFamilyOption}
@@ -115,7 +101,6 @@ export const ArticleParamsForm = ({
 						onChange={(value) => handleFieldChange('fontFamilyOption', value)}
 					/>
 
-					{/* Выбор размера шрифта */}
 					<RadioGroup
 						name='fontSize'
 						title='Размер шрифта'
@@ -124,7 +109,6 @@ export const ArticleParamsForm = ({
 						onChange={(value) => handleFieldChange('fontSizeOption', value)}
 					/>
 
-					{/* Выбор цвета текста */}
 					<Select
 						title='Цвет шрифта'
 						selected={formValues.fontColor}
@@ -132,10 +116,8 @@ export const ArticleParamsForm = ({
 						onChange={(value) => handleFieldChange('fontColor', value)}
 					/>
 
-					{/* Разделитель между группами настроек */}
 					<Separator />
 
-					{/* Выбор цвета фона */}
 					<Select
 						title='Цвет фона'
 						selected={formValues.backgroundColor}
@@ -143,7 +125,6 @@ export const ArticleParamsForm = ({
 						onChange={(value) => handleFieldChange('backgroundColor', value)}
 					/>
 
-					{/* Выбор ширины контейнера статьи */}
 					<Select
 						title='Ширина контента'
 						selected={formValues.contentWidth}
@@ -151,7 +132,6 @@ export const ArticleParamsForm = ({
 						onChange={(value) => handleFieldChange('contentWidth', value)}
 					/>
 
-					{/* Кнопки управления формой */}
 					<div className={styles.bottomContainer}>
 						<Button
 							onClick={handleReset}
@@ -164,6 +144,6 @@ export const ArticleParamsForm = ({
 					</div>
 				</form>
 			</aside>
-		</>
+		</div>
 	);
 };
